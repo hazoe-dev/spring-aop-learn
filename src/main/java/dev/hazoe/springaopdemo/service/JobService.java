@@ -3,12 +3,15 @@ package dev.hazoe.springaopdemo.service;
 
 import dev.hazoe.springaopdemo.model.JobPost;
 import dev.hazoe.springaopdemo.repo.JobRepo;
+import dev.hazoe.springaopdemo.security.RequireJobOwner;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class JobService {
@@ -19,6 +22,18 @@ public class JobService {
         this.repo = repo;
     }
 
+    // jobId -> ownerId
+    private static final Map<Integer, Integer> JOB_OWNER = new ConcurrentHashMap<>();
+
+    static {
+        JOB_OWNER.put(1, 1001); // owned by hazoe
+        JOB_OWNER.put(2, 2002); // owned by someone else
+    }
+
+    public boolean isOwner(int jobId, int userId) {
+        return userId == JOB_OWNER.getOrDefault(jobId, -1);
+    }
+
     public void addJob(JobPost jobPost) {
         repo.save(jobPost);
     }
@@ -27,6 +42,7 @@ public class JobService {
         return repo.findAll();
     }
 
+    @RequireJobOwner
     public JobPost getJob(int postId) {
         return repo.findById(postId).orElse(new JobPost());
     }
@@ -35,6 +51,7 @@ public class JobService {
         repo.save(jobPost);
     }
 
+    @RequireJobOwner
     public void deleteJob(int postId) {
         repo.deleteById(postId);
     }
